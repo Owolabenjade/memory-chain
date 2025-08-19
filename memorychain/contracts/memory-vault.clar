@@ -46,14 +46,14 @@
 (define-constant ERR-INHERITANCE-LOCKED (err u408))
 
 ;; Create a new memory entry
-(define-public (create-memory 
+(define-public (create-memory
     (title (string-ascii 100))
     (content-hash (string-ascii 64))
     (access-level (string-ascii 20))
     (memory-type (string-ascii 30))
     (metadata (string-ascii 200))
   )
-  (let 
+  (let
     (
       (memory-id (+ (var-get memory-counter) u1))
     )
@@ -62,7 +62,7 @@
     (asserts! (and (> (len content-hash) u40) (<= (len content-hash) u64)) ERR-INVALID-CONTENT-HASH)
     (asserts! (is-valid-access-level access-level) ERR-INVALID-ACCESS-LEVEL)
     (asserts! (is-valid-memory-type memory-type) ERR-INVALID-MEMORY-TYPE)
-    
+
     ;; Store the memory
     (map-set memories
       { memory-id: memory-id }
@@ -76,47 +76,47 @@
         metadata: metadata
       }
     )
-    
+
     ;; Grant creator full access
     (map-set memory-access
       { memory-id: memory-id, accessor: tx-sender }
       { can-read: true, can-edit: true, granted-at: block-height }
     )
-    
+
     ;; Update counter
     (var-set memory-counter memory-id)
-    
+
     (ok memory-id)
   )
 )
 
 ;; Grant access to another user
 (define-public (grant-access (memory-id uint) (user principal) (can-read bool) (can-edit bool))
-  (let 
+  (let
     (
       (memory (unwrap! (map-get? memories { memory-id: memory-id }) ERR-MEMORY-NOT-FOUND))
     )
     ;; Only creator can grant access
     (asserts! (is-eq (get creator memory) tx-sender) ERR-NOT-AUTHORIZED)
-    
+
     ;; Grant access
     (map-set memory-access
       { memory-id: memory-id, accessor: user }
       { can-read: can-read, can-edit: can-edit, granted-at: block-height }
     )
-    
+
     (ok true)
   )
 )
 
 ;; Set inheritance for a memory
-(define-public (set-inheritance 
+(define-public (set-inheritance
     (memory-id uint)
     (beneficiaries (list 5 principal))
     (unlock-height uint)
     (inheritance-message (string-ascii 200))
   )
-  (let 
+  (let
     (
       (memory (unwrap! (map-get? memories { memory-id: memory-id }) ERR-MEMORY-NOT-FOUND))
     )
@@ -124,7 +124,7 @@
     (asserts! (is-eq (get creator memory) tx-sender) ERR-NOT-AUTHORIZED)
     ;; Unlock height must be in the future
     (asserts! (> unlock-height block-height) ERR-INVALID-UNLOCK-HEIGHT)
-    
+
     ;; Set inheritance details
     (map-set memory-inheritance
       { memory-id: memory-id }
@@ -135,14 +135,14 @@
         inheritance-message: inheritance-message
       }
     )
-    
+
     (ok true)
   )
 )
 
 ;; Claim inherited memory
 (define-public (claim-inheritance (memory-id uint))
-  (let 
+  (let
     (
       (inheritance (unwrap! (map-get? memory-inheritance { memory-id: memory-id }) ERR-MEMORY-NOT-FOUND))
       (is-beneficiary (is-some (index-of (get beneficiaries inheritance) tx-sender)))
@@ -151,13 +151,13 @@
     (asserts! is-beneficiary ERR-NOT-AUTHORIZED)
     ;; Check if inheritance is unlocked
     (asserts! (>= block-height (get unlock-height inheritance)) ERR-INHERITANCE-LOCKED)
-    
+
     ;; Grant access to the beneficiary
     (map-set memory-access
       { memory-id: memory-id, accessor: tx-sender }
       { can-read: true, can-edit: false, granted-at: block-height }
     )
-    
+
     (ok true)
   )
 )
@@ -169,7 +169,7 @@
 
 ;; Check if user can access memory
 (define-read-only (can-access-memory (memory-id uint) (user principal))
-  (default-to 
+  (default-to
     { can-read: false, can-edit: false, granted-at: u0 }
     (map-get? memory-access { memory-id: memory-id, accessor: user })
   )
@@ -178,7 +178,7 @@
 ;; Check if inheritance is unlocked
 (define-read-only (is-inheritance-unlocked (memory-id uint))
   (match (map-get? memory-inheritance { memory-id: memory-id })
-    inheritance (and 
+    inheritance (and
                   (get inheritance-active inheritance)
                   (>= block-height (get unlock-height inheritance)))
     false
@@ -192,17 +192,17 @@
 
 ;; Validation helper functions
 (define-private (is-valid-access-level (access-level (string-ascii 20)))
-  (or 
+  (or
     (is-eq access-level "public")
-    (is-eq access-level "family") 
+    (is-eq access-level "family")
     (is-eq access-level "private")
   )
 )
 
 (define-private (is-valid-memory-type (memory-type (string-ascii 30)))
-  (or 
+  (or
     (is-eq memory-type "story")
-    (is-eq memory-type "recipe") 
+    (is-eq memory-type "recipe")
     (is-eq memory-type "lesson")
     (is-eq memory-type "skill")
     (is-eq memory-type "photo")
@@ -217,7 +217,7 @@
 
 ;; Get memories created by a specific user (simplified)
 (define-read-only (get-user-memory-count (user principal))
-  (let 
+  (let
     (
       (total-memories (var-get memory-counter))
     )
