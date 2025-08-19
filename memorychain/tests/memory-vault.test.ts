@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { Cl } from "@stacks/transactions";
+import * as fs from 'fs'; // Import Node's fs module
 
 const accounts = simnet.getAccounts();
 const deployer = accounts.get("deployer")!;
@@ -7,7 +8,11 @@ const wallet1 = accounts.get("wallet_1")!;
 
 describe("Memory Vault Contract", () => {
   beforeEach(() => {
-    simnet.deployContract("memory-vault", Deno.readTextFileSync("./contracts/memory-vault.clar"), null, deployer);
+    // Read the contract file using Node.js fs module
+    const contractCode = fs.readFileSync("./contracts/memory-vault.clar", "utf-8");
+    
+    // Deploy the contract to the simnet
+    simnet.deployContract("memory-vault", contractCode, null, deployer);
   });
 
   it("should create a memory successfully", () => {
@@ -23,7 +28,7 @@ describe("Memory Vault Contract", () => {
       ],
       deployer
     );
-    
+
     expect(result).toBeOk(Cl.uint(1));
   });
 
@@ -40,7 +45,7 @@ describe("Memory Vault Contract", () => {
       ],
       deployer
     );
-    
+
     expect(result).toBeErr(Cl.uint(400));
   });
 
@@ -57,7 +62,7 @@ describe("Memory Vault Contract", () => {
       ],
       deployer
     );
-    
+
     expect(result).toBeErr(Cl.uint(403));
   });
 
@@ -109,7 +114,7 @@ describe("Memory Vault Contract", () => {
       ],
       deployer
     );
-    
+
     expect(createResult.result).toBeOk(Cl.uint(1));
 
     // Grant access to wallet1
@@ -124,7 +129,7 @@ describe("Memory Vault Contract", () => {
       ],
       deployer
     );
-    
+
     expect(grantResult.result).toBeOk(Cl.bool(true));
 
     // Check that wallet1 now has read access
@@ -134,7 +139,7 @@ describe("Memory Vault Contract", () => {
       [Cl.uint(1), Cl.principal(wallet1)],
       wallet1
     );
-    
+
     const access = accessResult.result.expectTuple();
     expect(access["can-read"]).toBeBool(true);
     expect(access["can-edit"]).toBeBool(false);
